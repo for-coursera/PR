@@ -38,6 +38,9 @@ jobs:
         run: |
           parallel -j24 --no-notice  'curl -s --fail --connect-timeout 1 --max-time 2 -x {} https://api.ipify.org >/dev/null && echo {} || true'  :::: pa.txt > a.txt
 
+      - name: Generate
+        run: awk 'BEGIN{printf "function FindProxyForURL(url, host) {return \047"} {a = a"PROXY "$0"; "} END{printf substr(a, 1, length(a) -2)"\047}"}' a.txt > a.pac
+
       - name: Clean
         run: |
           ls -la
@@ -60,7 +63,9 @@ jobs:
         if: steps.tag.outputs.tag != ''
         with:
           tag_name: ${{ steps.tag.outputs.tag }}
-          files: a.txt
+          files: |
+            a.txt
+            a.pac
           body: 'Autoupdate'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
