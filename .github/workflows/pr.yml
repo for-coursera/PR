@@ -1,0 +1,76 @@
+name: pr
+
+permissions:
+  contents: write
+
+on:
+  push:
+    tags:
+      - "pr-*"
+  workflow_dispatch: {}
+  schedule:
+    - cron: '2 */8 * * *'
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y parallel curl
+
+
+      - name: Fetch
+        run: |
+          curl -s https://raw.githubusercontent.com/clarketm/proxy-list/master/proxy-list-raw.txt > p1.txt
+          curl -s https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt > p2.txt
+          curl -s https://raw.githubusercontent.com/shiftytr/proxy-list/master/proxy.txt > p3.txt
+
+      - name: Unique
+        run: |
+          cat p*.txt | sort -u > pa.txt
+
+      - name: Filter
+        run: |
+          parallel -j24 --no-notice  'curl -s --fail --connect-timeout 1 --max-time 2 -x {} https://api.ipify.org >/dev/null && echo {} || true'  :::: pa.txt > a.txt
+
+      - name: Clean
+        run: |
+          ls -la
+          rm p*.txt
+
+      - name: Tag
+        id: tag
+        run: |
+          if git diff --quiet --exit-code
+          then
+              TAG=pr-$(date +%s)
+              echo "$TAG"
+              echo "tag=$TAG" >> $GITHUB_OUTPUT
+              git tag $TAG
+              git push origin $TAG
+          fi
+
+      - name: Release
+        uses: softprops/action-gh-release@v1
+        if: steps.tag.outputs.tag != ''
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          files: a.txt
+          body: 'Autoupdate'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Clean
+        uses: jay2610/delete-older-releases@1.0.0
+        with:
+          keep_latest: 3
+          delete_tag_pattern: pr
+          delete_type: 'release'
+          target_branch: 'master'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
