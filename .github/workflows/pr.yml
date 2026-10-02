@@ -29,6 +29,7 @@ jobs:
           curl -s https://raw.githubusercontent.com/clarketm/proxy-list/master/proxy-list-raw.txt > p1.txt
           curl -s https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt > p2.txt
           curl -s https://raw.githubusercontent.com/shiftytr/proxy-list/master/proxy.txt > p3.txt
+          curl -s https://raw.githubusercontent.com/maximilianfeix/proxy-scraper/proxy-list/http.txt > p4.txt
 
       - name: Unique
         run: |
